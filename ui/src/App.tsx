@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export const App: React.FC = () => {
   // サーバから取得してきた状態です。
-  const [state, setState] = useState();
+  const [state, setState] = useState<any>();
 
   useEffect(() => {
     // 1 秒に 1 回 API を叩いて、サーバから状態を取得します。
@@ -35,6 +35,40 @@ export const App: React.FC = () => {
     { x: 50, y: 50 },
   ];
 
+  const ui: any = {
+    sections: {
+      s0: {
+        points: [
+          { x: 150, y: 50 },
+          { x: 50, y: 50 },
+          { x: 50, y: 250 },
+          { x: 150, y: 250 },
+        ],
+      },
+      s1: {
+        points: [
+          { x: 150, y: 250 },
+          { x: 200, y: 200 },
+          { x: 200, y: 100 },
+          { x: 150, y: 50 },
+        ],
+      },
+      s2: {
+        points: [
+          { x: 150, y: 250 },
+          { x: 350, y: 250 },
+          { x: 350, y: 50 },
+          { x: 150, y: 50 },
+        ],
+      },
+    },
+    trains: {
+      t0: {
+        color: "#ff0000",
+      },
+    },
+  };
+
   // t0 の位置と向きを計算します。
   const t0 = calculatePositionAndDirection(
     state["trains"]["t0"]["mileage"] / 100.0,
@@ -48,18 +82,35 @@ export const App: React.FC = () => {
         {/* 背景 */}
         <rect width={400} height={300} fill="#000000" />
 
-        {/* 線路 */}
-        <polyline
-          points={points.map((p) => `${p.x},${p.y}`).join(" ")}
-          stroke="#ffffff"
-        />
+        {/* 線路 (分岐器も含む) */}
+        {Object.keys(state.sections).map((sectionId) => {
+          const { points } = ui.sections[sectionId];
+          return (
+            <polyline
+              key={sectionId}
+              points={points.map((p: any) => `${p.x},${p.y}`).join(" ")}
+              fill="none"
+              stroke="#ffffff"
+            />
+          );
+        })}
 
         {/* 列車（<g></g> で囲んで移動と回転の変形をかけます。） */}
-        <g
-          transform={`translate(${t0.position.x}, ${t0.position.y}) rotate(${(t0.direction / Math.PI) * 180})`}
-        >
-          <polygon points="10,0 -10,-10 -10,10 10,0" fill="#ff0000" />
-        </g>
+        {Object.keys(state.trains).map((trainId) => {
+          const { mileage, section_id: sectionId } = state.trains[trainId];
+          const { position, direction } = calculatePositionAndDirection(
+            mileage / state.sections[sectionId].length,
+            ui.sections[sectionId].points,
+          );
+          return (
+            <g
+              key={trainId}
+              transform={`translate(${position.x}, ${position.y}) rotate(${(direction / Math.PI) * 180})`}
+            >
+              <polygon points="10,0 -10,-10 -10,10 10,0" fill="#ff0000" />
+            </g>
+          );
+        })}
       </svg>
     </>
   );
